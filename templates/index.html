@@ -1,0 +1,270 @@
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flask Rock Paper Scissors</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background: #f4f4f9; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h2, h3 { margin-top: 0; color: #333; }
+        .flex { display: flex; gap: 10px; margin-bottom: 10px; }
+        input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; flex: 1; }
+        button { padding: 8px 16px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; }
+        button:disabled { background: #ccc; }
+        .log { height: 200px; overflow-y: auto; background: #222; color: #0f0; padding: 10px; font-family: monospace; border-radius: 4px; }
+        .score-board { display: flex; justify-content: space-around; font-size: 1.2em; font-weight: bold; }
+        .winner-msg { color: #28a745; font-weight: bold; font-size: 1.5em; text-align: center; }
+        #currentChoices { font-size: 1.1em; padding: 10px; background: #e9ecef; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #007bff; color: white; }
+    </style>
+</head>
+<body>
+
+   <h1>🎮 Rock-Paper-Scissors Game</h1>
+
+    <!-- 1. Player Registration -->
+    <div class="card">
+        <h2>🤖Register Players🤖</h2>
+        <div class="flex">
+            <input type="text" id="regName" placeholder="Enter player name">
+            <button onclick="registerPlayer()">Register</button>
+        </div>
+        <p id="regStatus"></p>
+    </div>
+
+    <!-- 2. Game Setup (Initial Game) -->
+    <div class="card" id="initialSetupCard">
+        <h2>Start a Match (Initial Setup)</h2>
+        <div class="flex">
+            <input type="text" id="p1Name" placeholder="🤖Player A Name">
+            <input type="text" id="p2Name" placeholder="🤖Player B Name">
+        </div>
+        <button onclick="startGame()" id="startBtn">▶️Start (10 Rounds)</button>
+    </div>
+
+    <!-- 2b. Subsequent Game Setup (New UI Area) -->
+    <div class="card" id="nextGameSetupArea" style="display: none;">
+        <h2>Setup Next Match</h2>
+        <p>The winner of the previous game is automatically P1.</p>
+        <div class="flex">
+            <label for="player1WinnerName">Player 1 (Winner):</label>
+            <!-- This field is disabled, user cannot edit it -->
+            <input type="text" id="player1WinnerName" disabled> 
+        </div>
+        <div class="flex">
+            <label for="player2NameInput">Player 2 (New Opponent):</label>
+            <input type="text" id="player2NameInput" placeholder="Enter new opponent name">
+        </div>
+        <button onclick="setupNextMatch()">Start Next Game</button>
+    </div>
+
+
+    <!-- 3. Gameplay Area -->
+    <div class="card" id="gameArea" style="display:none;">
+        <div class="score-board">
+            <div><span id="labelA">P1</span>: <span id="scoreA">0</span></div>
+            <div>Round: <span id="roundNum">0</span>/10</div>
+            <div><span id="labelB">P2</span>: <span id="scoreB">0</span></div>
+        </div>
+        <hr>
+        <!-- NEW DIV FOR CHOICES -->
+        <div id="currentChoices" style="text-align: center; margin: 10px 0; font-size: 1.1em;"></div>
+        
+        <div style="text-align: center; margin: 20px 0;">
+            <button id="playNextRoundBtn" onclick="playRound()" style="font-size: 1.2em; padding: 15px 30px;">Play Next Round!</button>
+        </div>
+        <div id="gameResult" class="winner-msg"></div>
+        <div class="log" id="gameLog"></div>
+    </div>
+
+    <!-- 4. Leaderboard -->
+    <div class="card">
+        <h2>Lifetime Leaderboard</h2>
+        <button onclick="fetchLeaderboard()">Refresh Leaderboard</button>
+        
+        <!-- SECTIONS FOR SORTED LEADERBOARDS -->
+        <h3>Section 1: Sorted Alphabetically</h3>
+        <div id="leaderboard-alpha"></div>
+        
+        <h3>Section 2: Sorted by Score (Descending)</h3>
+        <div id="leaderboard-numeric"></div>
+    </div>
+
+    <script>
+        // Helper to update the console-style log
+        function addLog(msg) {
+            const log = document.getElementById('gameLog');
+            log.innerHTML = `> ${msg}<br>` + log.innerHTML;
+        }
+
+        // Helper function to update common UI elements after setup/round
+        function updateGameUI(state) {
+            document.getElementById('labelA').innerText = state.player_a;
+            document.getElementById('labelB').innerText = state.player_b;
+            // Use optional chaining or get() logic as Flask code uses the player names as keys now
+            document.getElementById('scoreA').innerText = state.scores[state.player_a] || 0;
+            document.getElementById('scoreB').innerText = state.scores[state.player_b] || 0;
+            document.getElementById('roundNum').innerText = state.rounds_played;
+            document.getElementById('gameResult').innerText = '';
+        }
+
+        // POST: Register Player
+        async function registerPlayer() {
+            const name = document.getElementById('regName').value;
+            const res = await fetch('/api/player/register', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ name })
+            });
+            const data = await res.json();
+            document.getElementById('regStatus').innerText = data.message || data.error;
+            fetchLeaderboard();
+        }
+
+        // POST: Start Game (Initial Setup Card)
+        async function startGame() {
+            const p1 = document.getElementById('p1Name').value;
+            const p2 = document.getElementById('p2Name').value;
+            
+            const res = await fetch('/api/game/start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ player_a_name: p1, player_b_name: p2 })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                document.getElementById('gameArea').style.display = 'block';
+                document.getElementById('initialSetupCard').style.display = 'none';
+                updateGameUI(data.state);
+                document.getElementById('playNextRoundBtn').style.display = 'inline-block'; // Show play button
+                document.getElementById('playNextRoundBtn').disabled = false;
+                document.getElementById('currentChoices').innerText = ''; // Clear choices area
+                addLog("Game Started: " + p1 + " vs " + p2);
+            } else {
+                alert(data.error);
+            }
+        }
+
+        // Function to handle starting a subsequent match (from nextGameSetupArea card)
+        async function setupNextMatch() {
+            const p1 = document.getElementById('player1WinnerName').value; // Auto-filled winner
+            const p2 = document.getElementById('player2NameInput').value; // New opponent input
+
+            const res = await fetch('/api/game/start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ player_a_name: p1, player_b_name: p2 })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                // Transition UI back to game mode
+                document.getElementById('gameArea').style.display = 'block';
+                document.getElementById('nextGameSetupArea').style.display = 'none';
+                updateGameUI(data.state);
+                document.getElementById('playNextRoundBtn').style.display = 'inline-block'; // Show play button
+                document.getElementById('playNextRoundBtn').disabled = false;
+                document.getElementById('currentChoices').innerText = '';
+                addLog("Next Game Started: " + p1 + " vs " + p2);
+            } else {
+                 alert(data.error);
+            }
+        }
+
+
+        // POST: Play Round
+        async function playRound() {
+            const res = await fetch('/api/game/play_round', { method: 'POST' });
+            const result = await res.json();
+
+            if (result.success) {
+                const round = result.data.round_result;
+                const state = result.data.game_state;
+                const choicesDiv = document.getElementById('currentChoices');
+
+                updateGameUI(state);
+                
+                // Display the choices prominently
+                choicesDiv.innerHTML = `<strong>${state.player_a}</strong> chose ${round[state.player_a + '_choice']} | <strong>${state.player_b}</strong> chose ${round[state.player_b + '_choice']}`;
+
+                const logMsg = `Round ${round.round}: ${state.player_a}(${round[state.player_a + '_choice']}) vs ${state.player_b}(${round[state.player_b + '_choice']}) -> Winner: ${round.winner}`;
+                addLog(logMsg);
+
+                if (state.game_over) {
+                    document.getElementById('playNextRoundBtn').disabled = true;
+                    document.getElementById('gameResult').innerText = "FINAL WINNER: " + state.winner;
+                    addLog("--- GAME OVER ---");
+                    fetchLeaderboard();
+                    
+                    // --- AUTOMATIC TRANSITION TO NEXT GAME SETUP ---
+                    handleGameOverTransition(state.winner);
+                }
+            } else {
+                alert(result.error);
+            }
+        }
+
+        // Function: Manages UI visibility when a match ends (completed)
+        function handleGameOverTransition(winnerName) {
+            document.getElementById('playNextRoundBtn').style.display = 'none';
+            document.getElementById('gameArea').style.display = 'none'; // Hide current game area
+
+            if (winnerName && winnerName !== 'tie') {
+                // Case A: Clear Winner - prepare next game with winner as P1
+                document.getElementById('player1WinnerName').value = winnerName;
+                document.getElementById('nextGameSetupArea').style.display = 'block';
+            } else {
+                // Case B: Tie/Error - show initial setup card again
+                document.getElementById('initialSetupCard').style.display = 'block';
+            }
+        }
+        
+        // Function to fetch and display the leaderboard in two sorted formats (completed)
+        async function fetchLeaderboard() {
+            const res = await fetch('/api/leaderboard');
+            if (!res.ok) {
+                console.error('Failed to fetch leaderboard data:', response.statusText);
+                document.getElementById('leaderboard-alpha').innerText = 'Error loading data.';
+                return;
+            }
+            
+            const data = await res.json();
+            const players = data.leaderboard; // e.g., [{ name: 'PlayerA', score: 5 }, ...]
+
+            // 1. Sort Alphabetically by Player Name (ascending A-Z)
+            const sortedByName = [...players].sort((a, b) => {
+                return a.name.localeCompare(b.name);
+            });
+
+            // 2. Sort Numerically by Accumulative Score (descending high to low)
+            const sortedByScore = [...players].sort((a, b) => {
+                return b.score - a.score; // b - a for descending order
+            });
+
+            displayLeaderboardTable(sortedByName, 'leaderboard-alpha');
+            displayLeaderboardTable(sortedByScore, 'leaderboard-numeric');
+        }
+
+        // Helper function to create and inject the HTML table
+        function displayLeaderboardTable(playersArray, containerId) {
+            const container = document.getElementById(containerId);
+            let htmlContent = '<table><thead><tr><th>Name</th><th>Score</th></tr></thead><tbody>';
+
+            playersArray.forEach(player => {
+                htmlContent += `<tr><td>${player.name}</td><td>${player.score}</td></tr>`;
+            });
+
+            htmlContent += '</tbody></table>';
+            container.innerHTML = htmlContent;
+        }
+        
+        // Call fetchLeaderboard once when the page loads initially
+        fetchLeaderboard();
+
+    </script>
+</body>
+</html>

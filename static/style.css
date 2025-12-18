@@ -1,0 +1,263 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+    color: #333;
+}
+
+.container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+h1 {
+    color: #667eea;
+    font-size: 2.5em;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    color: #666;
+    font-size: 1.1em;
+}
+
+.players-section {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    margin: 30px 0;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 15px;
+}
+
+.player {
+    text-align: center;
+    flex: 1;
+}
+
+.player h2 {
+    color: #764ba2;
+    margin-bottom: 15px;
+}
+
+.score {
+    font-size: 3em;
+    font-weight: bold;
+    color: #667eea;
+    margin: 10px 0;
+}
+
+.choice-display {
+    font-size: 4em;
+    margin: 15px 0;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.vs {
+    font-size: 2em;
+    font-weight: bold;
+    color: #764ba2;
+    padding: 0 20px;
+}
+
+.game-info {
+    text-align: center;
+    margin: 20px 0;
+    font-size: 1.3em;
+    color: #555;
+}
+
+.controls {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    margin: 30px 0;
+}
+
+.btn {
+    padding: 15px 40px;
+    font-size: 1.2em;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: bold;
+}
+
+.btn-play {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.btn-play:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+}
+
+.btn-play:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-reset {
+    background: #e74c3c;
+    color: white;
+}
+
+.btn-reset:hover {
+    background: #c0392b;
+    transform: translateY(-2px);
+}
+
+.message-box {
+    text-align: center;
+    padding: 20px;
+    margin: 20px 0;
+    border-radius: 10px;
+    font-size: 1.2em;
+    font-weight: bold;
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.message-box.winner {
+    background: #d4edda;
+    color: #155724;
+    border: 2px solid #28a745;
+}
+
+.message-box.tie {
+    background: #fff3cd;
+    color: #856404;
+    border: 2px solid #ffc107;
+}
+
+.message-box.round-result {
+    background: #d1ecf1;
+    color: #0c5460;
+    border: 2px solid #17a2b8;
+}
+
+.history-section {
+    margin: 30px 0;
+}
+
+.history-section h3 {
+    color: #667eea;
+    margin-bottom: 15px;
+}
+
+#history-container {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.history-item {
+    padding: 15px;
+    margin: 10px 0;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border-left: 4px solid #667eea;
+}
+
+.history-item strong {
+    color: #764ba2;
+}
+
+.rest-info {
+    margin: 30px 0;
+    padding: 20px;
+    background: #e8f4f8;
+    border-radius: 10px;
+}
+
+.rest-info h3 {
+    color: #0c5460;
+    margin-bottom: 15px;
+}
+
+.endpoint {
+    padding: 10px;
+    margin: 8px 0;
+    background: white;
+    border-radius: 5px;
+    font-family: 'Courier New', monospace;
+}
+
+.endpoint strong {
+    color: #667eea;
+}
+
+.tutorial-section {
+    margin: 30px 0;
+    padding: 20px;
+    background: #fff3e0;
+    border-radius: 10px;
+}
+
+.tutorial-section h3 {
+    color: #e65100;
+    margin-bottom: 15px;
+}
+
+.tutorial-section ul {
+    margin-left: 20px;
+    margin-top: 10px;
+}
+
+.tutorial-section li {
+    margin: 8px 0;
+    line-height: 1.6;
+}
+
+/* Animations */
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+
+.choice-display.animate {
+    animation: pulse 0.5s ease-in-out;
+}
+
+/* Scrollbar styling */
+#history-container::-webkit-scrollbar {
+    width: 8px;
+}
+
+#history-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+#history-container::-webkit-scrollbar-thumb {
+    background: #667eea;
+    border-radius: 10px;
+}
+
+#history-container::-webkit-scrollbar-thumb:hover {
+    background: #764ba2;
+}
